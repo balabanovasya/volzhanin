@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0D10">
+  <title>ВОЛЖАНИН — Сеть магазинов свежего разливного пива, крафта и гастрономии | Самара</title>
+  <meta name="description" content="Сеть фирменных магазинов «Волжанин» в Самаре. Жигулёвское Бойлерное из танка в колдруме +2°C, 18 кранов, крафт и импорт в банках, свежая рыба и заморозка к ужину. Соберите заказ к приходу без очереди.">
+  <meta property="og:title" content="ВОЛЖАНИН — Свежее разливное, крафт и гастрономия | Самара">
+  <meta property="og:description" content="Не пивоварня, а честный магазин правильного хранения: собственный колдрум +2°C, танк Бойлерного, отборный крафт и закуски. Московское ш., 9.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+
+  <!-- Fonts: Bold editorial display (Unbounded) + Crisp UI (Manrope) + Spec mono (JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS for Interactive Store Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <!-- Main Design System -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- LocalBusiness Structured Data (SEO Samara) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Волжанин — Магазин разливных напитков, крафта и гастрономии",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Самара",
+      "streetAddress": "Московское шоссе, 9",
+      "addressCountry": "RU"
+    },
+    "telephone": "+7-917-817-61-76",
+    "openingHours": "Mo-Su 10:00-23:00",
+    "priceRange": "₽₽"
+  }
+  </script>
+</head>
+<body class="is-locked">
+
+  <!-- =========================================================
+       AMBIENT WEBGL CANVAS (Dynamic dark amber / bubbles layer)
+       ========================================================= -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       AGE-GATE 18+ (171-ФЗ РФ — управляемо из legal.js)
+       ========================================================= -->
+  <div id="age-gate" class="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+    <div class="age-gate__backdrop"></div>
+    <div class="age-gate__card">
+      <div class="age-gate__emblem" data-art="emblem"></div>
+      <div class="age-gate__tag">171-ФЗ · ИНФОРМАЦИОННАЯ ВИТРИНА</div>
+      <h1 id="age-gate-title" class="age-gate__title">ВОЛЖАНИН</h1>
+      <p class="age-gate__subtitle">
+        Сеть магазинов разливных напитков, крафта и гастрономии в Самаре.<br>
+        Сайт предназначен только для совершеннолетних гостей.
+      </p>
+      <div class="age-gate__actions">
+        <button id="age-confirm-btn" class="btn btn--primary btn--lg" type="button">
+          Мне уже есть 18 лет
+          <span class="btn__arrow" aria-hidden="true">→</span>
+        </button>
+        <button id="age-deny-btn" class="btn btn--ghost" type="button">
+          Мне нет 18
+        </button>
+      </div>
+      <p id="age-deny-msg" class="age-gate__deny" hidden>
+        Доступ к каталогу алкогольной продукции разрешён только лицам старше 18 лет.
+      </p>
+      <p class="age-gate__legal">
+        Мы не осуществляем дистанционную продажу и доставку алкоголя.
+        Оплата и выдача — строго на кассе магазина при предъявлении документа.
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       HEADER (Sticky minimal bar + Store switcher + Preorder)
+       ========================================================= -->
+  <header id="site-header" class="header">
+    <div class="container header__inner">
+      <a href="#top" class="brand" aria-label="Волжанин — на главную">
+        <span class="brand__mark" data-art="emblem-mini"></span>
+        <span class="brand__text">
+          <span class="brand__name">ВОЛЖАНИН</span>
+          <span class="brand__city">САМАРА · СЕТЬ МАГАЗИНОВ</span>
+        </span>
+      </a>
+
+      <!-- Store selector pill -->
+      <div class="store-switcher" role="group" aria-label="Выбор магазина сети">
+        <button class="store-switcher__btn is-active" data-store-select="moskovskoe" type="button">
+          <span class="dot dot--live"></span>
+          Московское ш., 9
+        </button>
+        <button class="store-switcher__btn" data-store-select="soon" type="button">
+          <span class="dot dot--soon"></span>
+          Точка #2 · скоро
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="#taps" class="nav__link">На кранах</a>
+        <a href="#shelf" class="nav__link">Полка банок</a>
+        <a href="#gastro" class="nav__link">Рыба и ларь</a>
+        <a href="#stores" class="nav__link">Адреса</a>
+        <a href="#partners" class="nav__link nav__link--muted">Арендодателям</a>
+      </nav>
+
+      <div class="header__actions">
+        <button id="open-cart-btn" class="cart-pill" type="button" aria-label="Открыть предзаказ">
+          <span class="cart-pill__label">К приходу</span>
+          <span id="cart-badge" class="cart-pill__count">0</span>
+        </button>
+        <button id="burger-btn" class="burger" type="button" aria-label="Открыть меню" aria-expanded="false">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile drawer -->
+    <div id="mobile-menu" class="mobile-menu" hidden>
+      <div class="mobile-menu__inner">
+        <div class="mobile-menu__stores" id="mobile-store-switcher"></div>
+        <nav class="mobile-menu__nav">
+          <a href="#coldroom" class="mobile-menu__link">Бойлерное +2°C</a>
+          <a href="#taps" class="mobile-menu__link">На кранах</a>
+          <a href="#shelf" class="mobile-menu__link">Полка банок</a>
+          <a href="#gastro" class="mobile-menu__link">Рыба, снеки и ларь</a>
+          <a href="#club" class="mobile-menu__link">Клуб гостей</a>
+          <a href="#stores" class="mobile-menu__link">Адреса в Самаре</a>
+          <a href="#partners" class="mobile-menu__link">Арендодателям (B2B)</a>
+        </nav>
+        <div class="mobile-menu__foot">
+          <a id="mobile-phone-link" href="tel:+79178176176" class="mobile-menu__contact">+7 (917) 817-61-76</a>
+          <a id="mobile-tg-link" href="https://t.me/vasyabin" target="_blank" rel="noopener" class="mobile-menu__contact">Telegram @vasyabin</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- =========================================================
+         HERO SECTION (Editorial typography + 3D interactive stage)
+         ========================================================= -->
+    <section class="hero">
+      <!-- Subtle homage to real shop wall mural (golden wheat stalks) -->
+      <div class="hero__wheat-decor" data-art="wheat-wall" aria-hidden="true"></div>
+
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <div class="hero__meta" data-reveal>
+            <span class="badge badge--live">
+              <span class="dot dot--live"></span>
+              <span data-field="hero.statusBadge">Колдрум +2°C · Свежий розлив сегодня</span>
+            </span>
+            <span class="mono-tag">НЕ ПИВОВАРНЯ · ЧЕСТНЫЙ МАГАЗИН</span>
+          </div>
+
+          <h1 class="hero__title" data-reveal>
+            <span class="hero__title-line" data-field="hero.titleLine1">СВЕЖЕЕ</span>
+            <span class="hero__title-line hero__title-line--accent" data-field="hero.titleLine2">БОЙЛЕРНОЕ</span>
+            <span class="hero__title-line" data-field="hero.titleLine3">И ОТБОРНЫЙ КРАФТ</span>
+          </h1>
+
+          <p class="hero__lead" data-reveal data-field="hero.lead">
+            Сеть чистых магазинов разливного пива и гастрономии в Самаре.
+            Мы не варим сами — мы привозим лучшее с заводов и крафтовых пивоварен,
+            держим кеги и танк в собственном колдруме при +2°C и собираем ваш пакет к приходу без очереди.
+          </p>
+
+          <div class="hero__cta" data-reveal>
+            <a href="#taps" class="btn btn--primary btn--lg">
+              Что сегодня на кранах
+              <span class="btn__arrow" aria-hidden="true">↓</span>
+            </a>
+            <a href="#shelf" class="btn btn--outline btn--lg">
+              Полка банок и стекла
+            </a>
+          </div>
+
+          <div class="hero__metrics" data-reveal>
+            <div class="metric">
+              <span class="metric__val" data-field="hero.stat1Val">+2°C</span>
+              <span class="metric__label" data-field="hero.stat1Label">температура в колдруме</span>
+            </div>
+            <div class="metric">
+              <span class="metric__val" data-field="hero.stat2Val">18</span>
+              <span class="metric__label" data-field="hero.stat2Label">живых кранов + танк</span>
+            </div>
+            <div class="metric">
+              <span class="metric__val" data-field="hero.stat3Val">70+</span>
+              <span class="metric__label" data-field="hero.stat3Label">позиций крафта и импорта</span>
+            </div>
+            <div class="metric">
+              <span class="metric__val" data-field="hero.stat4Val">0 мин</span>
+              <span class="metric__label" data-field="hero.stat4Label">в очереди по предзаказу</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Interactive Stage (Powered by volga3d.js) -->
+        <div class="hero__stage" data-reveal>
+          <div class="stage-frame">
+            <div class="stage-frame__top">
+              <span class="mono-tag">3D · INTERACTIVE VESSEL</span>
+              <span class="mono-tag mono-tag--amber">DRAG / SCROLL</span>
+            </div>
+            <div id="hero-3d-mount" class="stage-frame__canvas">
+              <!-- WebGL 3D scene mounts here; crisp SVG fallback renders if WebGL disabled -->
+              <div class="stage-fallback" data-art="hero-fallback"></div>
+            </div>
+            <div class="stage-frame__bottom">
+              <div class="stage-caption">
+                <strong data-field="hero.stageTitle">Жигулёвское Бойлерное</strong>
+                <span data-field="hero.stageSpec">Непастеризованное · прямо из танка · 4.0% ABV · 11% OG</span>
+              </div>
+              <button class="btn btn--sm btn--amber" id="hero-quick-add" type="button">
+                + 1.5 л в список
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Running ticker inspired by editorial craft sites -->
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker__track">
+          <span>ЖИГУЛЁВСКОЕ БОЙЛЕРНОЕ ИЗ ТАНКА</span>
+          <span class="ticker__sep">✦</span>
+          <span>СОБСТВЕННЫЙ КОЛДРУМ +2°C</span>
+          <span class="ticker__sep">✦</span>
+          <span>JAWS · 4BREWERS · AYINGER · ВАСИЛЕОСТРОВСКАЯ</span>
+          <span class="ticker__sep">✦</span>
+          <span>ВЯЛЕНАЯ РЫБА И ЗАМОРОЗКА К УЖИНУ</span>
+          <span class="ticker__sep">✦</span>
+          <span>БЕЗ НАЛИВАЕК · ЧИСТЫЙ ФОРМАТ У ДОМА</span>
+          <span class="ticker__sep">✦</span>
+          <span>ЖИГУЛЁВСКОЕ БОЙЛЕРНОЕ ИЗ ТАНКА</span>
+          <span class="ticker__sep">✦</span>
+          <span>СОБСТВЕННЫЙ КОЛДРУМ +2°C</span>
+          <span class="ticker__sep">✦</span>
+          <span>JAWS · 4BREWERS · AYINGER · ВАСИЛЕОСТРОВСКАЯ</span>
+          <span class="ticker__sep">✦</span>
+          <span>ВЯЛЕНАЯ РЫБА И ЗАМОРОЗКА К УЖИНУ</span>
+          <span class="ticker__sep">✦</span>
+          <span>БЕЗ НАЛИВАЕК · ЧИСТЫЙ ФОРМАТ У ДОМА</span>
+          <span class="ticker__sep">✦</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         COLDROOM & MANIFESTO SECTION (Why «Волжанин» hits different)
+         ========================================================= -->
+    <section id="coldroom" class="section section--bordered">
+      <div class="container">
+        <div class="section__head" data-reveal>
+          <span class="section__kicker">01 / КАК МЫ ХРАНИМ</span>
+          <h2 class="section__title">
+            Вкус решает не только завод,<br>
+            <span class="text-accent">но и холод до самого крана</span>
+          </h2>
+        </div>
+
+        <div class="manifesto-grid">
+          <article class="manifesto-card manifesto-card--feature" data-reveal data-tilt>
+            <div class="manifesto-card__num">01</div>
+            <div class="manifesto-card__badge">ГЛАВНЫЙ МАГНИТ СЕТИ</div>
+            <h3 class="manifesto-card__title">Бойлерное из танка — без лишних переливов</h3>
+            <p class="manifesto-card__text">
+              Внутри нашего колдрума стоит отдельный танк под свежее непастеризованное «Жигулёвское Бойлерное».
+              Пиво не греется в пути к крану и не киснет в тёплой подсобке — тот самый чистый самарский вкус с первой капли.
+            </p>
+            <div class="temp-bar">
+              <div class="temp-bar__meta">
+                <span>Колдрум «Волжанин»</span>
+                <span class="mono-tag mono-tag--amber">+2.0°C · СТАБИЛЬНО 24/7</span>
+              </div>
+              <div class="temp-bar__track">
+                <div class="temp-bar__fill"></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="manifesto-card" data-reveal data-tilt>
+            <div class="manifesto-card__num">02</div>
+            <h3 class="manifesto-card__title">Свой колдрум, а не проточный охладитель</h3>
+            <p class="manifesto-card__text">
+              Каждая кега живёт в холодильной камере целиком. Без перепадов температур пиво сохраняет заводскую карбонизацию, плотную пену и чистый аромат.
+            </p>
+          </article>
+
+          <article class="manifesto-card" data-reveal data-tilt>
+            <div class="manifesto-card__num">03</div>
+            <h3 class="manifesto-card__title">Кураторская полка вместо случайного масс-маркета</h3>
+            <p class="manifesto-card__text">
+              Не варим сами — значит, не привязаны к одному заводу. Отбираем проверенную классику, легендарный российский крафт и немецкий импорт, за которым действительно возвращаются.
+            </p>
+          </article>
+
+          <article class="manifesto-card" data-reveal data-tilt>
+            <div class="manifesto-card__num">04</div>
+            <h3 class="manifesto-card__title">Светлый формат у дома — никаких «наливаек»</h3>
+            <p class="manifesto-card__text">
+              Никаких столов, ночного шума и запаха старого пива. Светлый зал, чистые витрины, промывка всех линий каждые 14 дней и быстрый сбор заказа с собой.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         LIVE TAPLIST SECTION (18 taps + Filters + Quick Preorder)
+         ========================================================= -->
+    <section id="taps" class="section section--bordered">
+      <div class="container">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <span class="section__kicker">02 / ЖИВАЯ ДОСКА КРАНОВ</span>
+            <h2 class="section__title">Что наливаем сегодня</h2>
+          </div>
+          <div class="section__sub">
+            <p class="muted">
+              Наличие и цены привязаны к выбранной точке сети.
+              Добавьте позиции в список — мы нальём всё в свежую ПЭТ-тару к вашему визиту.
+            </p>
+            <div class="tap-updated">
+              <span class="dot dot--live"></span>
+              <span id="taplist-store-label">Магазин: Московское шоссе, 9</span>
+              <span>·</span>
+              <span id="taplist-updated-label">Обновлено сегодня</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Taplist filters -->
+        <div class="filter-bar" id="tap-filters" role="tablist" aria-label="Фильтр сортов на кранах" data-reveal>
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <!-- Taplist Grid -->
+        <div id="taplist-grid" class="tap-grid">
+          <!-- Rendered dynamically from content.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CRAFT & IMPORT SHELF (To Øl inspired art-object gallery)
+         ========================================================= -->
+    <section id="shelf" class="section section--bordered section--shelf">
+      <div class="container">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <span class="section__kicker">03 / ПОЛКА ХОЛОДИЛЬНИКОВ</span>
+            <h2 class="section__title">
+              Крафт, баварская классика<br>
+              <span class="text-accent">и безалкогольные хиты</span>
+            </h2>
+          </div>
+          <p class="section__sub muted">
+            От «Атомной прачечной» и культовой томатки 4Brewers до мюнхенского Ayinger и спешелти-кофейного безалкогольного стаута.
+            Всё хранится в холоде.
+          </p>
+        </div>
+
+        <div class="filter-bar" id="shelf-filters" role="tablist" aria-label="Фильтр полки банок и стекла" data-reveal>
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <div id="shelf-grid" class="shelf-grid">
+          <!-- Rendered dynamically from content.js + artworks.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         GASTRO SECTION (Fish, Snacks & Frozen Food for Dinner)
+         ========================================================= -->
+    <section id="gastro" class="section section--bordered">
+      <div class="container">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <span class="section__kicker">04 / ЗАКУСКИ И МОРОЗИЛЬНЫЙ ЛАРЬ</span>
+            <h2 class="section__title">Рыба, снеки и быстрый ужин</h2>
+          </div>
+          <p class="section__sub muted">
+            Чтобы не заходить в два магазина: рядом с кранами — свежая весовая рыба, орехи и морозилка с креветками, лангустинами и горячими закусками.
+          </p>
+        </div>
+
+        <div class="tabs-bar" id="gastro-tabs" role="tablist" aria-label="Категории закусок" data-reveal>
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <div id="gastro-grid" class="gastro-grid">
+          <!-- Rendered dynamically from content.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HOW PREORDER WORKS (171-ФЗ Compliant Pickup Flow)
+         ========================================================= -->
+    <section id="preorder-flow" class="section section--bordered">
+      <div class="container">
+        <div class="flow-banner" data-reveal>
+          <div class="flow-banner__head">
+            <span class="section__kicker">05 / БЕЗ ОЧЕРЕДИ В ПЯТНИЦУ</span>
+            <h2 class="section__title">Соберите пакет к приходу за 60 секунд</h2>
+          </div>
+
+          <div class="steps-grid">
+            <div class="step-item">
+              <span class="step-item__num">01</span>
+              <h3>Выбираете на сайте</h3>
+              <p>Накидайте в список нужное пиво с кранов (1 / 1.5 / 2 л), банки из холодильника, рыбу и заморозку.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-item__num">02</span>
+              <h3>Указываете время визита</h3>
+              <p>Заявка моментально улетает продавцу на точку. Мы нальём свежее за 10 минут до вашего прихода — пена не осядет.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-item__num">03</span>
+              <h3>Забираете на кассе</h3>
+              <p>Подходите без очереди, оплачиваете и забираете готовый пакет. Строго самовывоз 18+ (без доставки алкоголя).</p>
+            </div>
+          </div>
+
+          <div class="flow-banner__foot">
+            <button id="open-cart-btn-secondary" class="btn btn--primary btn--lg" type="button">
+              Открыть мой список
+              <span class="btn__arrow" aria-hidden="true">→</span>
+            </button>
+            <span class="mono-tag">БЕЗ ОНЛАЙН-ОПЛАТЫ · ОПЛАТА СТРОГО В МАГАЗИНЕ</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CLUB / TELEGRAM LOYALTY SECTION
+         ========================================================= -->
+    <section id="club" class="section section--bordered">
+      <div class="container">
+        <div class="club-card" data-reveal>
+          <div class="club-card__content">
+            <span class="section__kicker">06 / ЗАКРЫТЫЙ КЛУБ ГОСТЕЙ</span>
+            <h2 class="section__title">Узнавайте о свежих привозах первыми</h2>
+            <p class="club-card__text" data-field="club.description">
+              В нашем Telegram-канале и боте мы пишем без спама: когда приехал свежий танк «Бойлерного», какие редкие банки встали в холодильник и какие пятничные сеты действуют на этой неделе.
+            </p>
+            <ul class="club-perks" id="club-perks">
+              <!-- Populated from content.js -->
+            </ul>
+            <div class="club-card__actions">
+              <a id="club-tg-btn" href="https://t.me/vasyabin" target="_blank" rel="noopener" class="btn btn--primary btn--lg">
+                Войти в Telegram-клуб
+                <span class="btn__arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <div class="club-card__visual">
+            <div class="club-badge-art" data-art="club-card"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STORES & INTERACTIVE SAMARA MAP
+         ========================================================= -->
+    <section id="stores" class="section section--bordered">
+      <div class="container">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <span class="section__kicker">07 / ГЕОГРАФИЯ СЕТИ</span>
+            <h2 class="section__title">Наши магазины в Самаре</h2>
+          </div>
+          <p class="section__sub muted">
+            Действующий флагман на Московском шоссе и новые точки, которые готовим к открытию.
+          </p>
+        </div>
+
+        <div class="stores-layout">
+          <div id="stores-list" class="stores-list">
+            <!-- Rendered dynamically from content.js -->
+          </div>
+          <div class="stores-map-wrap" data-reveal>
+            <div id="stores-map" class="stores-map" aria-label="Карта магазинов Волжанин в Самаре"></div>
+            <div class="stores-map__caption">
+              <span class="mono-tag">САМАРА · КЛИКНИТЕ ПО МАРКЕРУ ДЛЯ МАРШРУТА</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         B2B LANDLORDS SECTION (Scaling the Network)
+         ========================================================= -->
+    <section id="partners" class="section section--bordered section--partners">
+      <div class="container">
+        <div class="partners-grid">
+          <div class="partners-info" data-reveal>
+            <span class="section__kicker">08 / РАЗВИТИЕ СЕТИ · АРЕНДОДАТЕЛЯМ И БРОКЕРАМ</span>
+            <h2 class="section__title">
+              Ищем помещения в Самаре<br>
+              <span class="text-accent">под новые точки «Волжанин»</span>
+            </h2>
+            <p class="partners-lead" data-field="partners.lead">
+              Открываем цивилизованные магазины у дома строго на вынос: без посадочных мест, без ночной торговли и жалоб жильцов.
+              Платим вовремя, принимаем решение за 3–4 дня.
+            </p>
+
+            <div class="specs-grid" id="partners-specs">
+              <!-- Populated from content.js -->
+            </div>
+
+            <div class="partners-bonus" data-field="partners.brokerNote">
+              Работаем с собственниками и коммерческими брокерами. Готовы выплачивать вознаграждение за ликвидные off-market объекты по факту подписания договора.
+            </div>
+          </div>
+
+          <div class="partners-form-card" data-reveal>
+            <h3 class="partners-form-card__title">Предложить помещение</h3>
+            <p class="partners-form-card__sub">Отправьте адрес и метраж — ответим в Telegram или перезвоним в течение дня.</p>
+
+            <form id="landlord-form" class="form" novalidate>
+              <div class="form__group">
+                <label class="form__label" for="ll-address">Адрес помещения в Самаре *</label>
+                <input class="form__input" id="ll-address" name="address" type="text" placeholder="Например: ул. Революционная, 75" required>
+              </div>
+              <div class="form__row">
+                <div class="form__group">
+                  <label class="form__label" for="ll-area">Площадь (м²) *</label>
+                  <input class="form__input" id="ll-area" name="area" type="text" placeholder="45–65 м²" required>
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="ll-rent">Аренда (₽/мес)</label>
+                  <input class="form__input" id="ll-rent" name="rent" type="text" placeholder="60 000 – 80 000">
+                </div>
+              </div>
+              <div class="form__group">
+                <label class="form__label" for="ll-contact">Ваше имя и телефон / Telegram *</label>
+                <input class="form__input" id="ll-contact" name="contact" type="text" placeholder="+7 (999) 000-00-00 или @nick" required>
+              </div>
+              <div class="form__group">
+                <label class="form__label" for="ll-comment">Комментарий (этаж, кВт, ссылка на объявление)</label>
+                <textarea class="form__input form__textarea" id="ll-comment" name="comment" rows="3" placeholder="1-й этаж, отдельный вход, 15 кВт..."></textarea>
+              </div>
+              <label class="form__check">
+                <input type="checkbox" id="ll-consent" required checked>
+                <span>Согласен с <a href="privacy.html">политикой конфиденциальности</a> и <a href="consent.html">обработкой данных</a></span>
+              </label>
+              <button class="btn btn--primary btn--full" type="submit">
+                Отправить предложение в Telegram
+                <span class="btn__arrow" aria-hidden="true">→</span>
+              </button>
+              <div id="landlord-status" class="form__status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER (Contacts, Mural Emblem, Legal 171-ФЗ Disclaimer)
+       ========================================================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__top">
+        <div class="footer__brand">
+          <div class="brand">
+            <span class="brand__mark" data-art="emblem-mini"></span>
+            <span class="brand__text">
+              <span class="brand__name">ВОЛЖАНИН</span>
+              <span class="brand__city">САМАРА · РАЗЛИВНОЕ И КРАФТ</span>
+            </span>
+          </div>
+          <p class="footer__tagline">
+            Свежее разливное из колдрума +2°C, отборная полка банок, рыба и заморозка к ужину.
+          </p>
+        </div>
+
+        <div class="footer__cols">
+          <div class="footer__col">
+            <h4>Витрина</h4>
+            <a href="#coldroom">Колдрум и Бойлерное</a>
+            <a href="#taps">На кранах</a>
+            <a href="#shelf">Полка банок</a>
+            <a href="#gastro">Рыба и ларь</a>
+          </div>
+          <div class="footer__col">
+            <h4>Сеть</h4>
+            <a href="#stores">Адреса в Самаре</a>
+            <a href="#club">Telegram-клуб</a>
+            <a href="#partners">Арендодателям</a>
+            <a href="admin.html" class="footer__admin-link">Панель управления</a>
+          </div>
+          <div class="footer__col">
+            <h4>Контакты</h4>
+            <a id="footer-phone" href="tel:+79178176176">+7 (917) 817-61-76</a>
+            <a id="footer-tg" href="https://t.me/vasyabin" target="_blank" rel="noopener">Telegram @vasyabin</a>
+            <a id="footer-email" href="mailto:krilyarosteha@gmail.com">krilyarosteha@gmail.com</a>
+            <span class="footer__hours">Ежедневно 10:00 — 23:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer__warning">
+        <strong>18+ · ЧРЕЗМЕРНОЕ УПОТРЕБЛЕНИЕ АЛКОГОЛЯ ВРЕДИТ ВАШЕМУ ЗДОРОВЬЮ</strong>
+        <p>
+          Данный сайт носит исключительно информационный характер, не является публичной офертой (ст. 437 ГК РФ) и интернет-магазином алкогольной продукции.
+          В соответствии с ФЗ № 171-ФЗ дистанционная продажа и доставка алкогольной продукции не осуществляются.
+          Сервис «К приходу» формирует предварительный список пожеланий; оплата и передача товара происходят строго в стационарном торговом объекте при подтверждении возраста покупателя (18+).
+        </p>
+      </div>
+
+      <div class="footer__bottom">
+        <span>© <span id="current-year">2026</span> Сеть магазинов «Волжанин», Самара</span>
+        <div class="footer__legal-links">
+          <a href="privacy.html">Политика конфиденциальности</a>
+          <a href="cookies.html">Файлы cookie</a>
+          <a href="consent.html">Согласие на обработку ПДн</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       PREORDER DRAWER («Собрать к приходу» — strictly pickup)
+       ========================================================= -->
+  <aside id="cart-drawer" class="drawer" aria-hidden="true" role="dialog" aria-label="Список к приходу">
+    <div class="drawer__backdrop" data-close-drawer></div>
+    <div class="drawer__panel">
+      <div class="drawer__head">
+        <div>
+          <span class="mono-tag mono-tag--amber">САМОВЫВОЗ 18+ · БЕЗ ОЧЕРЕДИ</span>
+          <h2 class="drawer__title">Список к приходу</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-drawer aria-label="Закрыть">✕</button>
+      </div>
+
+      <div id="cart-items" class="drawer__body">
+        <!-- Populated dynamically by app.js -->
+      </div>
+
+      <div class="drawer__foot">
+        <div class="drawer__summary">
+          <span>Ориентировочно на кассе</span>
+          <strong id="cart-total">0 ₽</strong>
+        </div>
+
+        <form id="preorder-form" class="drawer__form">
+          <div class="form__row">
+            <div class="form__group">
+              <label class="form__label" for="po-store">Магазин</label>
+              <select id="po-store" class="form__input">
+                <option value="Московское шоссе, 9">Московское шоссе, 9</option>
+              </select>
+            </div>
+            <div class="form__group">
+              <label class="form__label" for="po-time">Когда заберёте</label>
+              <select id="po-time" class="form__input">
+                <option value="Через 20–30 минут">Через 20–30 мин</option>
+                <option value="Через 1 час">Через 1 час</option>
+                <option value="Сегодня вечером (18:00–21:00)">Сегодня 18:00–21:00</option>
+                <option value="Укажу в сообщении">Укажу в Telegram</option>
+              </select>
+            </div>
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="po-name">Имя и телефон (для связи по заказу)</label>
+            <input id="po-name" class="form__input" type="text" placeholder="Алексей, +7 (9XX) XXX-XX-XX" required>
+          </div>
+          <button id="po-submit" class="btn btn--primary btn--full" type="submit">
+            Отправить список продавцу в Telegram
+            <span class="btn__arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="drawer__note">
+            Оплата строго на кассе магазина при предъявлении паспорта (18+). Без доставки.
+          </p>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Cookie banner (managed by legal.js) -->
+  <div id="cookie-banner" class="cookie-banner" hidden>
+    <p>Мы используем технические cookie для сохранения вашего подтверждения 18+ и списка «К приходу». <a href="cookies.html">Подробнее</a></p>
+    <button id="cookie-accept-btn" class="btn btn--sm btn--amber" type="button">Принять</button>
+  </div>
+
+  <!-- External CDN libraries (zero build step needed for GitHub Pages) -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+
+  <!-- Modular App Scripts (delivered across Parts 2–5) -->
+  <script src="content.js" defer></script>
+  <script src="artworks.js" defer></script>
+  <script src="legal.js" defer></script>
+  <script src="volga3d.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
