@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ВОЛЖАНИН — Панель управления сайтом</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --bg-elev: #12151B;
+      --bg-card: #161A22;
+      --bg-input: #0D1015;
+      --ink: #F4EFE6;
+      --ink-soft: #B5AFA3;
+      --ink-muted: #7C776E;
+      --amber: #E89B2D;
+      --amber-bright: #F5B84B;
+      --green: #4ADE80;
+      --red: #F87171;
+      --blue: #60A5FA;
+      --line: rgba(244, 239, 230, 0.1);
+      --line-strong: rgba(244, 239, 230, 0.2);
+      --line-amber: rgba(232, 155, 45, 0.42);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-display: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Manrope', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); min-height: 100vh; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    a { color: inherit; text-decoration: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand__kicker {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+    .brand__name {
+      margin: 4px 0 0;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    .brand__sub {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-grow: 1;
+    }
+    .nav__btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      text-align: left;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .nav__btn:hover {
+      background: rgba(244, 239, 230, 0.05);
+      color: var(--ink);
+    }
+    .nav__btn.is-active {
+      background: rgba(232, 155, 45, 0.15);
+      color: var(--amber-bright);
+      box-shadow: inset 0 0 0 1px var(--line-amber);
+    }
+    .nav__count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(244, 239, 230, 0.08);
+      color: var(--ink-soft);
+    }
+
+    .sidebar__foot {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Main Area */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 13, 16, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+    }
+
+    .dirty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: var(--green);
+    }
+    .dirty-pill.is-dirty {
+      background: rgba(232, 155, 45, 0.16);
+      border-color: var(--line-amber);
+      color: var(--amber-bright);
+    }
+
+    .topbar__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .content {
+      padding: 24px 26px 64px;
+      max-width: 1180px;
+      width: 100%;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .btn--primary {
+      background: linear-gradient(135deg, var(--amber-bright), var(--amber));
+      color: #0B0D10;
+    }
+    .btn--primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn--outline {
+      border: 1px solid var(--line-strong);
+      background: rgba(244, 239, 230, 0.03);
+      color: var(--ink);
+    }
+    .btn--outline:hover { border-color: var(--amber); color: var(--amber-bright); }
+    .btn--danger {
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.08);
+      color: var(--red);
+    }
+    .btn--danger:hover { background: rgba(248, 113, 113, 0.2); }
+    .btn--sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Cards & Controls */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .search-input {
+      min-width: 240px;
+      flex: 1;
+      max-width: 380px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .pill.is-active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0B0D10;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card.is-off {
+      opacity: 0.56;
+      border-style: dashed;
+    }
+
+    .card__head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card__title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.96rem;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--amber);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .input, select.input, textarea.input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-size: 0.88rem;
+    }
+    .input:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(232, 155, 45, 0.2);
+    }
+    textarea.input { resize: vertical; min-height: 68px; }
+
+    /* Toggle Switch */
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .switch input {
+      accent-color: var(--amber);
+      width: 16px;
+      height: 16px;
+    }
+
+    .photo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .photo-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-input);
+    }
+
+    .info-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(232, 155, 45, 0.09);
+      border: 1px solid var(--line-amber);
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+    .info-box strong { color: var(--ink); }
+
+    .log-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: #090B0E;
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 999;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: #1B2028;
+      border: 1px solid var(--line-amber);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s;
+    }
+    .toast.is-show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .topbar, .content { padding-inline: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand__kicker">CMS · GITHUB PAGES</div>
+        <h1 class="brand__name">ВОЛЖАНИН</h1>
+        <div class="brand__sub">Панель управления сетью</div>
+      </div>
+
+      <nav class="nav" id="admin-nav">
+        <button class="nav__btn is-active" data-tab="taps" type="button">
+          <span>🍺 Краны (Таплист)</span>
+          <span class="nav__count" id="cnt-taps">0</span>
+        </button>
+        <button class="nav__btn" data-tab="shelf" type="button">
+          <span>🥫 Полка банок и стекла</span>
+          <span class="nav__count" id="cnt-shelf">0</span>
+        </button>
+        <button class="nav__btn" data-tab="gastro" type="button">
+          <span>🐟 Рыба, снеки и ларь</span>
+          <span class="nav__count" id="cnt-gastro">0</span>
+        </button>
+        <button class="nav__btn" data-tab="brand" type="button">
+          <span>⚡ Главная, бренд и B2B</span>
+        </button>
+        <button class="nav__btn" data-tab="stores" type="button">
+          <span>📍 Магазины сети</span>
+          <span class="nav__count" id="cnt-stores">0</span>
+        </button>
+        <button class="nav__btn" data-tab="publish" type="button">
+          <span>🚀 GitHub и Telegram</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__foot">
+        <a href="index.html" target="_blank" class="btn btn--outline">Открыть сайт ↗</a>
+        <button id="btn-reset-preview" class="btn btn--danger btn--sm" type="button">Сбросить черновик</button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar__left">
+          <h2 id="panel-title" class="topbar__title">Краны (Таплист)</h2>
+          <span id="dirty-pill" class="dirty-pill">Синхронизировано</span>
+        </div>
+
+        <div class="topbar__actions">
+          <button id="btn-preview" class="btn btn--outline" type="button">👁 Предпросмотр</button>
+          <button id="btn-download" class="btn btn--outline" type="button">⬇ Скачать content.js</button>
+          <button id="btn-push-top" class="btn btn--primary" type="button">🚀 Опубликовать в GitHub</button>
+        </div>
+      </header>
+
+      <div id="workspace" class="content">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Load current live content.js -->
+  <script src="content.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    /* ------------------------------------------------------------------
+       STATE & PERSISTENCE
+       ------------------------------------------------------------------ */
+    const STORAGE_DRAFT = "volga_admin_preview";
+    const STORAGE_GH = "volga_admin_gh_cfg";
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadInitialData() {
+      try {
+        const draft = localStorage.getItem(STORAGE_DRAFT);
+        if (draft) {
+          const parsed = JSON.parse(draft);
+          if (parsed && parsed.taps && parsed.shelf) {
+            return { data: parsed, isDraft: true };
+          }
+        }
+      } catch (_) {}
+      return { data: deepClone(window.VOLGA_CONTENT || {}), isDraft: false };
+    }
+
+    function loadGhConfig() {
+      const def = {
+        owner: "balabanovasya",
+        repo: "volzhanin",
+        branch: "main",
+        token: ""
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_GH);
+        if (raw) return Object.assign(def, JSON.parse(raw));
+      } catch (_) {}
+      return def;
+    }
+
+    function saveGhConfig() {
+      try {
+        localStorage.setItem(STORAGE_GH, JSON.stringify(GH));
+      } catch (_) {}
+    }
+
+    const init = loadInitialData();
+    let DATA = init.data;
+    let IS_DIRTY = init.isDraft;
+    let ACTIVE_TAB = "taps";
+    let FILTER_QUERY = "";
+    let GASTRO_SUB = "all";
+    const GH = loadGhConfig();
+
+    const TAB_TITLES = {
+      taps: "Краны (Таплист)",
+      shelf: "Полка банок и стекла",
+      gastro: "Рыба, снеки и морозильный ларь",
+      brand: "Главная, контакты, клуб и арендодателям",
+      stores: "Магазины сети «Волжанин»",
+      publish: "Публикация в GitHub и настройки Telegram"
+    };
+
+    /* ------------------------------------------------------------------
+       UTILITIES
+       ------------------------------------------------------------------ */
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("is-show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove("is-show"); }, 3200);
+    }
+
+    function markDirty() {
+      IS_DIRTY = true;
+      try {
+        localStorage.setItem(STORAGE_DRAFT, JSON.stringify(DATA));
+      } catch (_) {}
+      updateChrome();
+    }
+
+    function updateChrome() {
+      document.getElementById("panel-title").textContent = TAB_TITLES[ACTIVE_TAB] || "";
+      document.getElementById("cnt-taps").textContent = String((DATA.taps || []).length);
+      document.getElementById("cnt-shelf").textContent = String((DATA.shelf || []).length);
+      document.getElementById("cnt-gastro").textContent = String((DATA.gastro || []).length);
+      document.getElementById("cnt-stores").textContent = String((DATA.stores || []).length);
+
+      const pill = document.getElementById("dirty-pill");
+      if (IS_DIRTY) {
+        pill.className = "dirty-pill is-dirty";
+        pill.textContent = "Есть неопубликованные правки";
+      } else {
+        pill.className = "dirty-pill";
+        pill.textContent = "Синхронизировано";
+      }
+
+      document.querySelectorAll("#admin-nav .nav__btn").forEach(function (b) {
+        b.classList.toggle("is-active", b.getAttribute("data-tab") === ACTIVE_TAB);
+      });
+    }
+
+    function stampUpdatedNow() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mi = String(now.getMinutes()).padStart(2, "0");
+      if (!DATA.meta) DATA.meta = {};
+      DATA.meta.updatedAt = "Обновлено " + dd + "." + mm + " · " + hh + ":" + mi;
+    }
+
+    function buildContentJsFile() {
+      stampUpdatedNow();
+      const header =
+        "/* ==========================================================================\n" +
+        "   ВОЛЖАНИН — ЕДИНЫЙ ФАЙЛ КОНТЕНТА (content.js)\n" +
+        "   Сгенерировано в панели управления admin.html\n" +
+        "   ========================================================================== */\n\n";
+      return header + "window.VOLGA_CONTENT = " + JSON.stringify(DATA, null, 2) + ";\n";
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+
+    /* ------------------------------------------------------------------
+       GITHUB REST API (Publish content.js & Upload photos/)
+       ------------------------------------------------------------------ */
+    async function githubGetSha(path) {
+      const url =
+        "https://api.github.com/repos/" +
+        encodeURIComponent(GH.owner.trim()) + "/" +
+        encodeURIComponent(GH.repo.trim()) + "/contents/" + path +
+        "?ref=" + encodeURIComponent(GH.branch.trim() || "main");
+
+      const res = await fetch(url, {
+        headers: {
+          "Authorization": "Bearer " + GH.token.trim(),
+          "Accept": "application/vnd.github+json"
+        }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const err = await res.json().catch(function () { return {}; });
+        throw new Error(err.message || ("GitHub HTTP " + res.status));
+      }
+      const json = await res.json();
+      return json.sha || null;
+    }
+
+    async function githubPutFile(path, base64Content, commitMsg) {
+      if (!GH.owner || !GH.repo || !GH.token) {
+        throw new Error("Заполните логин, репозиторий и токен GitHub во вкладке «GitHub и Telegram».");
+      }
+      const sha = await githubGetSha(path);
+      const url =
+        "https://api.github.com/repos/" +
+        encodeURIComponent(GH.owner.trim()) + "/" +
+        encodeURIComponent(GH.repo.trim()) + "/contents/" + path;
+
+      const body = {
+        message: commitMsg,
+        content: base64Content,
+        branch: GH.branch.trim() || "main"
+      };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": "Bearer " + GH.token.trim(),
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(function () { return {}; });
+        throw new Error(err.message || ("Ошибка записи: HTTP " + res.status));
+      }
+      return res.json();
+    }
+
+    async function publishContentToGitHub() {
+      if (!GH.token || !GH.repo) {
+        ACTIVE_TAB = "publish";
+        render();
+        showToast("Сначала укажите репозиторий и GitHub Token");
+        return;
+      }
+      const btn = document.getElementById("btn-push-top");
+      btn.disabled = true;
+      btn.textContent = "Публикуем...";
+      try {
+        const fileText = buildContentJsFile();
+        const b64 = utf8ToBase64(fileText);
+        const res = await githubPutFile("content.js", b64, "Панель: обновление контента Волжанин");
+        IS_DIRTY = false;
+        localStorage.removeItem(STORAGE_DRAFT);
+        updateChrome();
+        appendLog("✅ Опубликовано в GitHub! Коммит: " + ((res.commit && res.commit.sha) || "").slice(0, 7) + " — GitHub Pages обновится через 30–60 сек.");
+        showToast("Готово! Сайт обновится через ~40 секунд");
+      } catch (err) {
+        appendLog("❌ Ошибка публикации: " + err.message);
+        showToast("Ошибка: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Опубликовать в GitHub";
+      }
+    }
+
+    /* Resize & compress photo to JPEG before uploading to photos/ in GitHub */
+    function compressImageToBase64(file, maxDim) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error("Не удалось прочитать файл")); };
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onerror = function () { reject(new Error("Файл не является изображением")); };
+          img.onload = function () {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = c.toDataURL("image/webp", 0.86);
+            const isWebp = dataUrl.indexOf("data:image/webp") === 0;
+            const finalUrl = isWebp ? dataUrl : c.toDataURL("image/jpeg", 0.86);
+            const ext = isWebp ? "webp" : "jpg";
+            resolve({
+              base64: finalUrl.split(",")[1],
+              ext: ext
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let LOG_LINES = ["Готово к работе. Все правки сохраняются в локальный черновик автоматически."];
+    function appendLog(line) {
+      const ts = new Date().toLocaleTimeString("ru-RU");
+      LOG_LINES.unshift("[" + ts + "] " + line);
+      LOG_LINES = LOG_LINES.slice(0, 20);
+      const box = document.getElementById("publish-log");
+      if (box) box.textContent = LOG_LINES.join("\n");
+    }
+
+    /* ------------------------------------------------------------------
+       RENDERERS BY TAB
+       ------------------------------------------------------------------ */
+    function renderTapsTab() {
+      const taps = DATA.taps || [];
+      const q = FILTER_QUERY.trim().toLowerCase();
+      const visible = taps.filter(function (t) {
+        if (!q) return true;
+        return (t.name + " " + t.brewery + " " + t.style + " " + t.num).toLowerCase().indexOf(q) !== -1;
+      });
+
+      const catOpts = (DATA.tapCategories || []).filter(function (c) { return c.id !== "all"; });
+
+      const cardsHtml = visible.map(function (t) {
+        const idx = taps.indexOf(t);
+        const offClass = t.inStock === false ? " is-off" : "";
+        return (
+          '<div class="card' + offClass + '" data-list="taps" data-idx="' + idx + '">' +
+            '<div class="card__head">' +
+              '<div class="card__title">' +
+                '<span class="mono">' + esc(t.num) + '</span>' +
+                '<span>' + esc(t.name) + '</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+                '<label class="switch"><input type="checkbox" data-prop="inStock" ' + (t.inStock !== false ? "checked" : "") + '> В наличии</label>' +
+                '<label class="switch"><input type="checkbox" data-prop="flagship" ' + (t.flagship ? "checked" : "") + '> Флагман</label>' +
+                '<button class="btn btn--outline btn--sm" type="button" data-move="up" title="Выше">↑</button>' +
+                '<button class="btn btn--outline btn--sm" type="button" data-move="down" title="Ниже">↓</button>' +
+                '<button class="btn btn--danger btn--sm" type="button" data-del>Удалить</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Номер крана</label><input class="input" data-prop="num" value="' + esc(t.num) + '"></div>' +
+              '<div class="field"><label>Название сорта</label><input class="input" data-prop="name" value="' + esc(t.name) + '"></div>' +
+              '<div class="field"><label>Цена за 1 л (₽)</label><input class="input" type="number" data-prop="price" data-type="num" value="' + esc(t.price) + '"></div>' +
+              '<div class="field"><label>Категория</label><select class="input" data-prop="category">' +
+                catOpts.map(function (c) {
+                  return '<option value="' + esc(c.id) + '"' + (c.id === t.category ? " selected" : "") + '>' + esc(c.label) + '</option>';
+                }).join("") +
+              '</select></div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Источник / пивоварня</label><input class="input" data-prop="brewery" value="' + esc(t.brewery) + '"></div>' +
+              '<div class="field"><label>Стиль</label><input class="input" data-prop="style" value="' + esc(t.style) + '"></div>' +
+              '<div class="field"><label>ABV / OG / IBU</label>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
+                  '<input class="input" data-prop="abv" value="' + esc(t.abv) + '" placeholder="4.5%">' +
+                  '<input class="input" data-prop="og" value="' + esc(t.og) + '" placeholder="11%">' +
+                  '<input class="input" data-prop="ibu" value="' + esc(t.ibu) + '" placeholder="18">' +
+                '</div>' +
+              '</div>' +
+              '<div class="field"><label>Бейдж (текст + цвет)</label>' +
+                '<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:6px;">' +
+                  '<input class="input" data-prop="badgeLabel" value="' + esc(t.badgeLabel) + '" placeholder="Хит недели">' +
+                  '<select class="input" data-prop="badge">' +
+                    '<option value=""' + (!t.badge ? " selected" : "") + '>—</option>' +
+                    '<option value="tank"' + (t.badge === "tank" ? " selected" : "") + '>Янтарь</option>' +
+                    '<option value="fresh"' + (t.badge === "fresh" ? " selected" : "") + '>Зелёный</option>' +
+                    '<option value="hit"' + (t.badge === "hit" ? " selected" : "") + '>Синий</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field"><label>Вкусовое описание</label><textarea class="input" data-prop="desc">' + esc(t.desc) + '</textarea></div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="toolbar">' +
+          '<input id="admin-search" class="input search-input" type="search" placeholder="Поиск по названию, стилю или номеру крана..." value="' + esc(FILTER_QUERY) + '">' +
+          '<button class="btn btn--primary" type="button" data-add-item="taps">+ Добавить кран</button>' +
+        '</div>' +
+        '<div class="cards">' + cardsHtml + '</div>'
+      );
+    }
+
+    function renderShelfTab() {
+      const items = DATA.shelf || [];
+      const q = FILTER_QUERY.trim().toLowerCase();
+      const visible = items.filter(function (s) {
+        if (!q) return true;
+        return (s.name + " " + s.brewery + " " + s.style).toLowerCase().indexOf(q) !== -1;
+      });
+
+      const catOpts = (DATA.shelfCategories || []).filter(function (c) { return c.id !== "all"; });
+      const themes = ["laundry", "tomato", "mango", "celebrator", "brauweisse", "faust", "redrum", "flanders", "chekhov", "tap7", "zerogravity", "coffee"];
+
+      const cardsHtml = visible.map(function (s) {
+        const idx = items.indexOf(s);
+        const offClass = s.inStock === false ? " is-off" : "";
+        return (
+          '<div class="card' + offClass + '" data-list="shelf" data-idx="' + idx + '">' +
+            '<div class="card__head">' +
+              '<div class="card__title">' +
+                '<span class="mono">' + esc(s.brewery) + '</span>' +
+                '<span>' + esc(s.name) + '</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+                '<label class="switch"><input type="checkbox" data-prop="inStock" ' + (s.inStock !== false ? "checked" : "") + '> В наличии</label>' +
+                '<label class="switch"><input type="checkbox" data-prop="isNA" ' + (s.isNA ? "checked" : "") + '> 0.0% NA</label>' +
+                '<button class="btn btn--danger btn--sm" type="button" data-del>Удалить</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Пивоварня</label><input class="input" data-prop="brewery" value="' + esc(s.brewery) + '"></div>' +
+              '<div class="field"><label>Название</label><input class="input" data-prop="name" value="' + esc(s.name) + '"></div>' +
+              '<div class="field"><label>Стиль</label><input class="input" data-prop="style" value="' + esc(s.style) + '"></div>' +
+              '<div class="field"><label>Цена (₽)</label><input class="input" type="number" data-prop="price" data-type="num" value="' + esc(s.price) + '"></div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Категория</label><select class="input" data-prop="category">' +
+                catOpts.map(function (c) {
+                  return '<option value="' + esc(c.id) + '"' + (c.id === s.category ? " selected" : "") + '>' + esc(c.label) + '</option>';
+                }).join("") +
+              '</select></div>' +
+              '<div class="field"><label>ABV / Объём</label>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+                  '<input class="input" data-prop="abv" value="' + esc(s.abv) + '">' +
+                  '<input class="input" data-prop="volume" value="' + esc(s.volume) + '">' +
+                '</div>' +
+              '</div>' +
+              '<div class="field"><label>Тара (для SVG-подиума)</label><select class="input" data-prop="vessel">' +
+                '<option value="can"' + (s.vessel === "can" ? " selected" : "") + '>Банка</option>' +
+                '<option value="bottle"' + (s.vessel === "bottle" ? " selected" : "") + '>Бутылка</option>' +
+              '</select></div>' +
+              '<div class="field"><label>SVG-тема этикетки</label><select class="input" data-prop="artTheme">' +
+                themes.map(function (th) {
+                  return '<option value="' + th + '"' + (th === s.artTheme ? " selected" : "") + '>' + th + '</option>';
+                }).join("") +
+              '</select></div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>Реальное фото (необязательно — если пусто, рисуется студийный SVG)</label>' +
+              '<div class="photo-row">' +
+                (s.image ? '<img class="photo-thumb" src="' + esc(s.image) + '" alt="">' : '') +
+                '<input class="input" style="flex:1;min-width:200px;" data-prop="image" value="' + esc(s.image || "") + '" placeholder="photos/jaws-laundry.webp или https://...">' +
+                '<label class="btn btn--outline btn--sm">📷 Загрузить в GitHub<input type="file" accept="image/*" hidden data-upload-photo="' + idx + '"></label>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field"><label>Описание вкуса</label><textarea class="input" data-prop="notes">' + esc(s.notes) + '</textarea></div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="toolbar">' +
+          '<input id="admin-search" class="input search-input" type="search" placeholder="Поиск по банке, пивоварне или стилю..." value="' + esc(FILTER_QUERY) + '">' +
+          '<button class="btn btn--primary" type="button" data-add-item="shelf">+ Добавить позицию на полку</button>' +
+        '</div>' +
+        '<div class="cards">' + cardsHtml + '</div>'
+      );
+    }
+
+    function renderGastroTab() {
+      const items = DATA.gastro || [];
+      const cats = DATA.gastroCategories || [];
+      const q = FILTER_QUERY.trim().toLowerCase();
+
+      const visible = items.filter(function (g) {
+        const matchCat = GASTRO_SUB === "all" || g.category === GASTRO_SUB;
+        const matchQ = !q || (g.name + " " + g.desc).toLowerCase().indexOf(q) !== -1;
+        return matchCat && matchQ;
+      });
+
+      const pills =
+        '<button class="pill' + (GASTRO_SUB === "all" ? " is-active" : "") + '" type="button" data-gastro-sub="all">Всё (' + items.length + ')</button>' +
+        cats.map(function (c) {
+          return '<button class="pill' + (GASTRO_SUB === c.id ? " is-active" : "") + '" type="button" data-gastro-sub="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+        }).join("");
+
+      const cardsHtml = visible.map(function (g) {
+        const idx = items.indexOf(g);
+        const offClass = g.inStock === false ? " is-off" : "";
+        return (
+          '<div class="card' + offClass + '" data-list="gastro" data-idx="' + idx + '">' +
+            '<div class="card__head">' +
+              '<div class="card__title"><span>' + esc(g.name) + '</span></div>' +
+              '<div style="display:flex;align-items:center;gap:12px;">' +
+                '<label class="switch"><input type="checkbox" data-prop="inStock" ' + (g.inStock !== false ? "checked" : "") + '> В наличии</label>' +
+                '<button class="btn btn--danger btn--sm" type="button" data-del>Удалить</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Название</label><input class="input" data-prop="name" value="' + esc(g.name) + '"></div>' +
+              '<div class="field"><label>Раздел</label><select class="input" data-prop="category">' +
+                cats.map(function (c) {
+                  return '<option value="' + esc(c.id) + '"' + (c.id === g.category ? " selected" : "") + '>' + esc(c.label) + '</option>';
+                }).join("") +
+              '</select></div>' +
+              '<div class="field"><label>Цена (₽)</label><input class="input" type="number" data-prop="price" data-type="num" value="' + esc(g.price) + '"></div>' +
+              '<div class="field"><label>Ед. измерения</label><input class="input" data-prop="unit" value="' + esc(g.unit) + '" placeholder="100 г / уп. 500 г"></div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Бейдж (необязательно)</label><input class="input" data-prop="badge" value="' + esc(g.badge) + '" placeholder="Хит Самары"></div>' +
+              '<div class="field"><label>С чем идеально сочетается</label><input class="input" data-prop="pairing" value="' + esc(g.pairing) + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>Описание</label><textarea class="input" data-prop="desc">' + esc(g.desc) + '</textarea></div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="toolbar">' +
+          '<div class="pill-row">' + pills + '</div>' +
+          '<button class="btn btn--primary" type="button" data-add-item="gastro">+ Добавить закуску</button>' +
+        '</div>' +
+        '<div class="cards">' + cardsHtml + '</div>'
+      );
+    }
+
+    function renderBrandTab() {
+      const b = DATA.brand || {};
+      const h = DATA.hero || {};
+      const c = DATA.club || {};
+      const p = DATA.partners || {};
+      const m = DATA.meta || {};
+
+      return (
+        '<div class="cards">' +
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Контакты и метка обновления</div>' +
+              '<button class="btn btn--outline btn--sm" type="button" id="btn-stamp-now">🕒 Поставить текущее время</button>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Телефон (красиво)</label><input class="input" data-path="brand.phone" value="' + esc(b.phone) + '"></div>' +
+              '<div class="field"><label>Телефон (для ссылки tel:)</label><input class="input" data-path="brand.phoneRaw" value="' + esc(b.phoneRaw) + '"></div>' +
+              '<div class="field"><label>Telegram ник (без @)</label><input class="input" data-path="brand.telegramHandle" value="' + esc(b.telegramHandle) + '"></div>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Ссылка на Telegram-клуб</label><input class="input" data-path="brand.telegramUrl" value="' + esc(b.telegramUrl) + '"></div>' +
+              '<div class="field"><label>Email</label><input class="input" data-path="brand.email" value="' + esc(b.email) + '"></div>' +
+              '<div class="field"><label>Метка обновления доски</label><input class="input" data-path="meta.updatedAt" value="' + esc(m.updatedAt) + '"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Первый экран (Hero)</div></div>' +
+            '<div class="field"><label>Зелёная плашка статуса</label><input class="input" data-path="hero.statusBadge" value="' + esc(h.statusBadge) + '"></div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Заголовок · строка 1</label><input class="input" data-path="hero.titleLine1" value="' + esc(h.titleLine1) + '"></div>' +
+              '<div class="field"><label>Заголовок · строка 2 (янтарь)</label><input class="input" data-path="hero.titleLine2" value="' + esc(h.titleLine2) + '"></div>' +
+              '<div class="field"><label>Заголовок · строка 3</label><input class="input" data-path="hero.titleLine3" value="' + esc(h.titleLine3) + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>Подзаголовок</label><textarea class="input" data-path="hero.lead">' + esc(h.lead) + '</textarea></div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Подпись 3D-бокала (название)</label><input class="input" data-path="hero.stageTitle" value="' + esc(h.stageTitle) + '"></div>' +
+              '<div class="field"><label>Подпись 3D-бокала (параметры)</label><input class="input" data-path="hero.stageSpec" value="' + esc(h.stageSpec) + '"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Клуб гостей и раздел «Арендодателям» (B2B)</div></div>' +
+            '<div class="field"><label>Описание Telegram-клуба</label><textarea class="input" data-path="club.description">' + esc(c.description) + '</textarea></div>' +
+            '<div class="field"><label>Лид-текст для собственников помещений</label><textarea class="input" data-path="partners.lead">' + esc(p.lead) + '</textarea></div>' +
+            '<div class="field"><label>Заметка для коммерческих брокеров</label><textarea class="input" data-path="partners.brokerNote">' + esc(p.brokerNote) + '</textarea></div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderStoresTab() {
+      const stores = DATA.stores || [];
+      const cardsHtml = stores.map(function (s, idx) {
+        return (
+          '<div class="card" data-list="stores" data-idx="' + idx + '">' +
+            '<div class="card__head">' +
+              '<div class="card__title"><span class="mono">' + esc(s.id) + '</span><span>' + esc(s.name) + '</span></div>' +
+              '<button class="btn btn--danger btn--sm" type="button" data-del>Удалить точку</button>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Адрес (полный)</label><input class="input" data-prop="name" value="' + esc(s.name) + '"></div>' +
+              '<div class="field"><label>Коротко в шапку</label><input class="input" data-prop="shortName" value="' + esc(s.shortName) + '"></div>' +
+              '<div class="field"><label>Статус точки</label><select class="input" data-prop="status">' +
+                '<option value="open"' + (s.status === "open" ? " selected" : "") + '>Открыта (работает)</option>' +
+                '<option value="soon"' + (s.status === "soon" ? " selected" : "") + '>Скоро открытие</option>' +
+              '</select></div>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Район / подпись</label><input class="input" data-prop="district" value="' + esc(s.district) + '"></div>' +
+              '<div class="field"><label>Текст статуса</label><input class="input" data-prop="statusText" value="' + esc(s.statusText) + '"></div>' +
+              '<div class="field"><label>Режим работы</label><input class="input" data-prop="hours" value="' + esc(s.hours) + '"></div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div class="field"><label>Широта (lat)</label><input class="input" type="number" step="0.0001" data-prop="lat" data-type="num" value="' + esc(s.lat) + '"></div>' +
+              '<div class="field"><label>Долгота (lon)</label><input class="input" type="number" step="0.0001" data-prop="lon" data-type="num" value="' + esc(s.lon) + '"></div>' +
+              '<div class="field"><label>Яндекс Карты URL</label><input class="input" data-prop="yandexUrl" value="' + esc(s.yandexUrl) + '"></div>' +
+              '<div class="field"><label>2ГИС URL</label><input class="input" data-prop="gisUrl" value="' + esc(s.gisUrl) + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>Фишки (через запятую)</label><input class="input" data-prop="features" data-type="csv" value="' + esc((s.features || []).join(", ")) + '"></div>' +
+            '<div class="field"><label>Описание магазина</label><textarea class="input" data-prop="note">' + esc(s.note) + '</textarea></div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="toolbar">' +
+          '<div style="color:var(--ink-soft);font-size:0.88rem;">Когда откроете 2-ю и 3-ю точку «Волжанина», добавьте её здесь — она сразу появится в шапке, в форме предзаказа и на карте Самары.</div>' +
+          '<button class="btn btn--primary" type="button" data-add-item="stores">+ Добавить магазин</button>' +
+        '</div>' +
+        '<div class="cards">' + cardsHtml + '</div>'
+      );
+    }
+
+    function renderPublishTab() {
+      const tg = DATA.telegram || {};
+      return (
+        '<div class="cards">' +
+          '<div class="info-box">' +
+            '<strong>Как работает публикация прямо в GitHub:</strong> укажите имя вашего репозитория и Fine-grained Personal Access Token (с правом <code>Contents: Read &amp; Write</code>). ' +
+            'Токен хранится <strong>только в браузере этого устройства</strong> и никогда не попадает в <code>content.js</code>. После нажатия «Опубликовать» GitHub Actions пересоберёт сайт за 30–60 секунд.' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Подключение к GitHub репозиторию</div></div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Логин GitHub (owner)</label><input class="input" id="gh-owner" value="' + esc(GH.owner) + '"></div>' +
+              '<div class="field"><label>Название репозитория</label><input class="input" id="gh-repo" value="' + esc(GH.repo) + '" placeholder="volzhanin"></div>' +
+              '<div class="field"><label>Ветка</label><input class="input" id="gh-branch" value="' + esc(GH.branch) + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>GitHub Personal Access Token (локально в браузере)</label><input class="input" id="gh-token" type="password" value="' + esc(GH.token) + '" placeholder="github_pat_..."></div>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+              '<button class="btn btn--primary" type="button" id="btn-push-main">🚀 Опубликовать content.js в GitHub</button>' +
+              '<button class="btn btn--outline" type="button" id="btn-test-gh">Проверить подключение</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Приём предзаказов «К приходу» и заявок арендодателей</div></div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Резервный Telegram-ник (если бот не задан)</label><input class="input" data-path="telegram.fallbackHandle" value="' + esc(tg.fallbackHandle || "vasyabin") + '"></div>' +
+              '<div class="field"><label>Telegram Bot Token (опционально)</label><input class="input" data-path="telegram.botToken" value="' + esc(tg.botToken || "") + '" placeholder="123456:ABC..."></div>' +
+              '<div class="field"><label>Chat ID группы / продавца (опционально)</label><input class="input" data-path="telegram.chatId" value="' + esc(tg.chatId || "") + '" placeholder="-100..."></div>' +
+            '</div>' +
+            '<div style="font-size:0.8rem;color:var(--ink-muted);">Если Bot Token и Chat ID пустые, форма всё равно работает: открывает готовое сообщение в Telegram на указанный ник и копирует текст в буфер.</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card__head"><div class="card__title">Резервная копия и журнал событий</div></div>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+              '<button class="btn btn--outline" type="button" id="btn-export-json">Экспорт JSON</button>' +
+              '<label class="btn btn--outline">Импорт JSON<input type="file" accept="application/json" hidden id="input-import-json"></label>' +
+            '</div>' +
+            '<div id="publish-log" class="log-box">' + esc(LOG_LINES.join("\n")) + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function render() {
+      const ws = document.getElementById("workspace");
+      if (ACTIVE_TAB === "taps") ws.innerHTML = renderTapsTab();
+      else if (ACTIVE_TAB === "shelf") ws.innerHTML = renderShelfTab();
+      else if (ACTIVE_TAB === "gastro") ws.innerHTML = renderGastroTab();
+      else if (ACTIVE_TAB === "brand") ws.innerHTML = renderBrandTab();
+      else if (ACTIVE_TAB === "stores") ws.innerHTML = renderStoresTab();
+      else if (ACTIVE_TAB === "publish") ws.innerHTML = renderPublishTab();
+      updateChrome();
+    }
+
+    /* ------------------------------------------------------------------
+       EVENTS
+       ------------------------------------------------------------------ */
+    document.getElementById("admin-nav").addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-tab]");
+      if (!btn) return;
+      ACTIVE_TAB = btn.getAttribute("data-tab");
+      FILTER_QUERY = "";
+      render();
+    });
+
+    document.getElementById("workspace").addEventListener("input", function (e) {
+      const target = e.target;
+
+      // Search box
+      if (target.id === "admin-search") {
+        FILTER_QUERY = target.value;
+        const pos = target.selectionStart;
+        render();
+        const nextSearch = document.getElementById("admin-search");
+        if (nextSearch) {
+          nextSearch.focus();
+          nextSearch.setSelectionRange(pos, pos);
+        }
+        return;
+      }
+
+      // GitHub local config
+      if (target.id === "gh-owner") { GH.owner = target.value; saveGhConfig(); return; }
+      if (target.id === "gh-repo") { GH.repo = target.value; saveGhConfig(); return; }
+      if (target.id === "gh-branch") { GH.branch = target.value; saveGhConfig(); return; }
+      if (target.id === "gh-token") { GH.token = target.value; saveGhConfig(); return; }
+
+      // Path-based fields (brand / hero / club / partners / telegram)
+      const path = target.getAttribute("data-path");
+      if (path) {
+        const parts = path.split(".");
+        let obj = DATA;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!obj[parts[i]]) obj[parts[i]] = {};
+          obj = obj[parts[i]];
+        }
+        obj[parts[parts.length - 1]] = target.value;
+        markDirty();
+        return;
+      }
+
+      // List item fields
+      const card = target.closest("[data-list]");
+      const prop = target.getAttribute("data-prop");
+      if (card && prop) {
+        const listName = card.getAttribute("data-list");
+        const idx = Number(card.getAttribute("data-idx"));
+        const item = DATA[listName] && DATA[listName][idx];
+        if (!item) return;
+
+        if (target.type === "checkbox") {
+          item[prop] = target.checked;
+          if (prop === "inStock") card.classList.toggle("is-off", !target.checked);
+        } else if (target.getAttribute("data-type") === "num") {
+          item[prop] = Number(target.value) || 0;
+        } else if (target.getAttribute("data-type") === "csv") {
+          item[prop] = target.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        } else {
+          item[prop] = target.value;
+        }
+        markDirty();
+      }
+    });
+
+    document.getElementById("workspace").addEventListener("change", async function (e) {
+      const target = e.target;
+
+      // Upload photo directly to GitHub photos/ folder
+      if (target.hasAttribute("data-upload-photo")) {
+        const idx = Number(target.getAttribute("data-upload-photo"));
+        const file = target.files && target.files[0];
+        if (!file) return;
+        if (!GH.token || !GH.repo) {
+          showToast("Для загрузки фото в GitHub заполните токен во вкладке «GitHub и Telegram»");
+          return;
+        }
+        try {
+          showToast("Сжимаем и загружаем фото...");
+          const compressed = await compressImageToBase64(file, 900);
+          const slug = "shelf-" + (DATA.shelf[idx].id || Date.now()) + "-" + Date.now().toString(36) + "." + compressed.ext;
+          const relPath = "photos/" + slug;
+          await githubPutFile(relPath, compressed.base64, "Панель: фото " + relPath);
+          DATA.shelf[idx].image = relPath;
+          markDirty();
+          render();
+          appendLog("📷 Загружено фото: " + relPath);
+          showToast("Фото загружено в " + relPath);
+        } catch (err) {
+          appendLog("❌ Ошибка загрузки фото: " + err.message);
+          showToast("Ошибка фото: " + err.message);
+        }
+        return;
+      }
+
+      // Import JSON backup
+      if (target.id === "input-import-json") {
+        const file = target.files && target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        try {
+          const parsed = JSON.parse(text);
+          if (!parsed.taps || !parsed.shelf) throw new Error("Неверная структура JSON");
+          DATA = parsed;
+          markDirty();
+          render();
+          showToast("JSON успешно загружен в редактор");
+        } catch (err) {
+          showToast("Ошибка JSON: " + err.message);
+        }
+      }
+    });
+
+    document.getElementById("workspace").addEventListener("click", async function (e) {
+      // Gastro category subfilter
+      const subBtn = e.target.closest("[data-gastro-sub]");
+      if (subBtn) {
+        GASTRO_SUB = subBtn.getAttribute("data-gastro-sub");
+        render();
+        return;
+      }
+
+      // Add new item
+      const addBtn = e.target.closest("[data-add-item]");
+      if (addBtn) {
+        const list = addBtn.getAttribute("data-add-item");
+        if (!Array.isArray(DATA[list])) DATA[list] = [];
+        const uid = Date.now().toString(36);
+        if (list === "taps") {
+          DATA.taps.unshift({
+            id: "tap-" + uid,
+            num: "КРАН " + String(DATA.taps.length + 1).padStart(2, "0"),
+            name: "Новый сорт на кране",
+            brewery: "Свежий розлив",
+            style: "Светлый лагер",
+            category: "lager",
+            abv: "4.5%",
+            og: "12.0%",
+            ibu: "18",
+            price: 190,
+            badge: "fresh",
+            badgeLabel: "Новинка",
+            desc: "Короткое вкусное описание сорта.",
+            inStock: true
+          });
+        } else if (list === "shelf") {
+          DATA.shelf.unshift({
+            id: "sh-" + uid,
+            brewery: "Пивоварня",
+            name: "Новая позиция",
+            style: "IPA",
+            category: "craft",
+            abv: "6.5%",
+            ibu: "50",
+            volume: "0.45 л",
+            price: 320,
+            vessel: "can",
+            artTheme: "laundry",
+            glow: "rgba(232, 155, 45, 0.25)",
+            notes: "Вкусовые ноты и характер напитка.",
+            image: "",
+            inStock: true
+          });
+        } else if (list === "gastro") {
+          DATA.gastro.unshift({
+            id: "gs-" + uid,
+            category: GASTRO_SUB === "all" ? "fish" : GASTRO_SUB,
+            name: "Новая закуска",
+            unit: "100 г",
+            price: 180,
+            badge: "",
+            desc: "Описание закуски.",
+            pairing: "Идеально к светлому лагеру",
+            inStock: true
+          });
+        } else if (list === "stores") {
+          DATA.stores.push({
+            id: "store-" + uid,
+            name: "Новая точка «Волжанин»",
+            shortName: "Новая точка",
+            district: "Самара",
+            status: "open",
+            statusText: "Открыт · Наливаем прямо сейчас",
+            hours: "Ежедневно 10:00 — 23:00",
+            phone: (DATA.brand && DATA.brand.phone) || "+7 (917) 817-61-76",
+            lat: 53.2100,
+            lon: 50.1700,
+            features: ["Колдрум +2°C", "18 кранов"],
+            yandexUrl: "https://yandex.ru/maps/",
+            gisUrl: "https://2gis.ru/samara",
+            note: "Новый фирменный магазин сети."
+          });
+        }
+        markDirty();
+        render();
+        showToast("Добавлена новая карточка");
+        return;
+      }
+
+      // Delete item
+      if (e.target.closest("[data-del]")) {
+        const card = e.target.closest("[data-list]");
+        const list = card.getAttribute("data-list");
+        const idx = Number(card.getAttribute("data-idx"));
+        if (confirm("Удалить эту карточку?")) {
+          DATA[list].splice(idx, 1);
+          markDirty();
+          render();
+          showToast("Карточка удалена");
+        }
+        return;
+      }
+
+      // Move tap up/down
+      const moveBtn = e.target.closest("[data-move]");
+      if (moveBtn) {
+        const card = e.target.closest("[data-list]");
+        const list = card.getAttribute("data-list");
+        const idx = Number(card.getAttribute("data-idx"));
+        const dir = moveBtn.getAttribute("data-move") === "up" ? -1 : 1;
+        const targetIdx = idx + dir;
+        if (targetIdx >= 0 && targetIdx < DATA[list].length) {
+          const tmp = DATA[list][idx];
+          DATA[list][idx] = DATA[list][targetIdx];
+          DATA[list][targetIdx] = tmp;
+          markDirty();
+          render();
+        }
+        return;
+      }
+
+      // Stamp updatedAt
+      if (e.target.id === "btn-stamp-now") {
+        stampUpdatedNow();
+        markDirty();
+        render();
+        showToast("Время обновления проставлено");
+        return;
+      }
+
+      // Push from publish tab
+      if (e.target.id === "btn-push-main") {
+        publishContentToGitHub();
+        return;
+      }
+
+      // Test GitHub connection
+      if (e.target.id === "btn-test-gh") {
+        try {
+          const sha = await githubGetSha("content.js");
+          appendLog("✅ Подключение успешно! content.js найден (sha: " + (sha ? sha.slice(0, 7) : "новый файл") + ").");
+          showToast("GitHub подключён успешно!");
+        } catch (err) {
+          appendLog("❌ Ошибка подключения: " + err.message);
+          showToast("Ошибка: " + err.message);
+        }
+        return;
+      }
+
+      // Export JSON
+      if (e.target.id === "btn-export-json") {
+        const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "volzhanin-backup.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("Бэкап volzhanin-backup.json скачан");
+      }
+    });
+
+    // Topbar actions
+    document.getElementById("btn-preview").addEventListener("click", function () {
+      markDirty();
+      window.open("index.html", "_blank");
+      showToast("Черновик сохранён — открыт предпросмотр сайта");
+    });
+
+    document.getElementById("btn-download").addEventListener("click", function () {
+      const contentText = buildContentJsFile();
+      const blob = new Blob([contentText], { type: "application/javascript;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "content.js";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Файл content.js скачан");
+    });
+
+    document.getElementById("btn-push-top").addEventListener("click", publishContentToGitHub);
+
+    document.getElementById("btn-reset-preview").addEventListener("click", function () {
+      if (!confirm("Сбросить локальный черновик и вернуться к опубликованному content.js?")) return;
+      localStorage.removeItem(STORAGE_DRAFT);
+      DATA = deepClone(window.VOLGA_CONTENT || {});
+      IS_DIRTY = false;
+      render();
+      showToast("Черновик сброшен");
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>
